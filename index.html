@@ -1463,7 +1463,7 @@
         renderCategoryList();
         return;
       }
-      if (categories.some((category) => category.name.toLowerCase() === name.toLowerCase())) {
+      if (categories.some((category) => category.name !== oldName && category.name.toLowerCase() === name.toLowerCase())) {
         setRenameError('That category already exists.');
         return;
       }
