@@ -250,6 +250,19 @@
     }
     .icon-close:hover { background: #e8ede5; color: var(--ink); }
 
+    #categoryList {
+      scrollbar-width: thin;
+      scrollbar-color: #cdd5c7 transparent;
+    }
+    #categoryList::-webkit-scrollbar { width: 10px; }
+    #categoryList::-webkit-scrollbar-track { background: transparent; }
+    #categoryList::-webkit-scrollbar-thumb {
+      background: #cdd5c7;
+      border: 3px solid #fff;
+      border-radius: 999px;
+    }
+    #categoryList::-webkit-scrollbar-thumb:hover { background: #aab8a0; }
+
     .toast {
       position: fixed;
       left: 50%;
