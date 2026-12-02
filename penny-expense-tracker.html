@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Penny — Expense tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{--ink:#20251f;--muted:#858b81;--line:#e9ece5;--green:#456b50;--paper:#f7f8f4}
+    *{box-sizing:border-box} body{font-family:'DM Sans',sans-serif;background:var(--paper);color:var(--ink)}
+    h1,h2,h3,.brand{font-family:'Manrope',sans-serif}
+    .panel{background:#fff;border:1px solid var(--line);border-radius:18px}
+    .field{width:100%;border:1px solid #e5e9e1;border-radius:10px;padding:11px 12px;background:#fff;outline:none;font-size:14px;color:#30372f}
+    .field:focus{border-color:#71927a;box-shadow:0 0 0 3px #456b5014}
+    .btn{border-radius:10px;padding:10px 15px;font-size:13px;font-weight:700;transition:.18s}
+    .btn-primary{background:#456b50;color:white}.btn-primary:hover{background:#35563f}
+    .btn-quiet{background:#f2f4ef;color:#4d594c}.btn-quiet:hover{background:#e8ede5}
+    .nav-active{background:#eaf0e8;color:#365b40}
+    .stat-icon{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:#eff4ed;color:#456b50}
+    .pill{font-size:11px;font-weight:700;padding:5px 9px;border-radius:99px;background:#f1f4ef;color:#596b56}
+    .expense-row:hover{background:#fafbf8}
+    .modal-backdrop{background:#1d281f77;backdrop-filter:blur(3px)}
+    .hide-scroll::-webkit-scrollbar{display:none}
+    @media(max-width:640px){.mobile-pad{padding-left:16px;padding-right:16px}.table-head{display:none}.expense-row{grid-template-columns:1fr auto;gap:8px}.expense-row .expense-meta{grid-column:1}.expense-row .expense-actions{grid-column:2;grid-row:1/3}}
+  </style>
+</head>
+<body>
+<div class="min-h-screen">
+  <aside class="hidden lg:flex fixed inset-y-0 left-0 w-60 bg-white border-r border-[#e9ece5] px-5 py-7 flex-col">
+    <a class="brand flex items-center gap-3 text-xl font-extrabold tracking-tight" href="#"><span class="w-9 h-9 rounded-xl bg-[#456b50] text-white grid place-items-center text-lg">p</span> penny<span class="text-[#a4aaa0] text-xs font-medium">BETA</span></a>
+    <p class="uppercase tracking-[.16em] text-[10px] text-[#a0a69c] font-bold mt-12 mb-3">Workspace</p>
+    <nav class="space-y-1 text-sm">
+      <a href="#overview" class="nav-active flex items-center gap-3 rounded-xl px-3 py-3 font-semibold">◫ <span>Overview</span></a>
+      <a href="#transactions" class="flex items-center gap-3 rounded-xl px-3 py-3 text-[#747d71] hover:bg-[#f6f8f4]">↔ <span>Transactions</span></a>
+    </nav>
+    <div class="mt-auto rounded-2xl bg-[#f5f7f2] p-4">
+      <div class="text-xs font-bold text-[#456b50] mb-2">A little reminder</div>
+      <p class="text-xs leading-5 text-[#7c8578]">Small, consistent check-ins make a big difference. Keep an eye on where it goes.</p>
+    </div>
+    <div class="flex items-center gap-3 mt-5 pt-5 border-t border-[#edf0ea]">
+      <div class="w-9 h-9 rounded-full bg-[#e8eee5] grid place-items-center text-sm">☺</div>
+      <div><div class="text-xs font-bold">My wallet</div><div class="text-[11px] text-[#969d92]">Personal account</div></div>
+    </div>
+  </aside>
+
+  <main class="lg:ml-60 max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-10 py-7 sm:py-9 mobile-pad">
+    <header class="flex items-center justify-between gap-4 mb-8">
+      <div class="flex items-center gap-2 lg:hidden brand font-extrabold text-xl"><span class="w-8 h-8 rounded-lg bg-[#456b50] text-white grid place-items-center">p</span> penny</div>
+      <div class="hidden lg:block"><p class="text-xs text-[#939a90] mb-1">Sunday, November 29, 2026</p><h1 class="text-2xl font-extrabold tracking-tight">Your money, in perspective.</h1></div>
+      <div class="flex items-center gap-2 ml-auto">
+        <button id="exportBtn" class="btn btn-quiet hidden sm:block">↓ Export CSV</button>
+        <button id="addBtn" class="btn btn-primary flex items-center gap-2"><span class="text-lg leading-none">+</span> Add expense</button>
+      </div>
+    </header>
+    <div class="lg:hidden mb-7"><p class="text-xs text-[#939a90] mb-1">Sunday, November 29, 2026</p><h1 class="text-2xl font-extrabold tracking-tight">Your money, in perspective.</h1></div>
+
+    <section id="overview" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+      <article class="panel p-5"><div class="flex justify-between items-start"><span class="text-xs text-[#899187] font-semibold">Total spent</span><span class="stat-icon">↗</span></div><div id="totalSpent" class="text-[27px] font-extrabold tracking-tight mt-3">$0.00</div><p class="text-[11px] text-[#9aa196] mt-1">For selected period</p></article>
+      <article class="panel p-5"><div class="flex justify-between items-start"><span class="text-xs text-[#899187] font-semibold">Daily average</span><span class="stat-icon">⌁</span></div><div id="dailyAverage" class="text-[27px] font-extrabold tracking-tight mt-3">$0.00</div><p class="text-[11px] text-[#9aa196] mt-1">Based on days in range</p></article>
+      <article class="panel p-5"><div class="flex justify-between items-start"><span class="text-xs text-[#899187] font-semibold">Transactions</span><span class="stat-icon">▤</span></div><div id="transactionCount" class="text-[27px] font-extrabold tracking-tight mt-3">0</div><p class="text-[11px] text-[#9aa196] mt-1">Expenses recorded</p></article>
+      <article class="panel p-5"><div class="flex justify-between items-start"><span class="text-xs text-[#899187] font-semibold">Top category</span><span class="stat-icon">✳</span></div><div id="topCategory" class="text-[23px] font-extrabold tracking-tight mt-3">—</div><p id="topCategorySub" class="text-[11px] text-[#9aa196] mt-1">Your biggest spending area</p></article>
+    </section>
+
+    <section class="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-6">
+      <article class="panel p-5 sm:p-6 xl:col-span-2">
+        <div class="flex items-start justify-between gap-3 mb-5"><div><h2 class="font-bold text-base">Spending over time</h2><p class="text-xs text-[#9aa196] mt-1">A closer look at your daily expenses</p></div><select id="chartRange" class="field !w-auto !py-2 text-xs"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select></div>
+        <div class="h-[220px]"><canvas id="trendChart"></canvas></div>
+      </article>
+      <article class="panel p-5 sm:p-6">
+        <div class="mb-5"><h2 class="font-bold text-base">By category</h2><p class="text-xs text-[#9aa196] mt-1">Where your money is going</p></div>
+        <div class="h-[175px] flex justify-center"><canvas id="categoryChart"></canvas></div>
+        <div id="categoryLegend" class="space-y-3 mt-5"></div>
+      </article>
+    </section>
+
+    <section id="transactions" class="panel overflow-hidden">
+      <div class="p-5 sm:p-6 border-b border-[#edf0ea]">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div><h2 class="font-bold text-base">Recent expenses</h2><p class="text-xs text-[#9aa196] mt-1">Keep track of the little things</p></div>
+          <div class="flex gap-2"><input id="searchInput" class="field !w-full sm:!w-48 !py-2 text-xs" placeholder="Search description…"><button id="clearFilters" class="btn btn-quiet whitespace-nowrap">Clear filters</button></div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4">
+          <select id="categoryFilter" class="field !py-2 text-xs"><option value="">All categories</option></select>
+          <input id="fromDate" type="date" class="field !py-2 text-xs" aria-label="From date">
+          <input id="toDate" type="date" class="field !py-2 text-xs" aria-label="To date">
+          <div class="flex gap-2"><input id="minAmount" type="number" min="0" step=".01" placeholder="Min $" class="field !py-2 text-xs"><input id="maxAmount" type="number" min="0" step=".01" placeholder="Max $" class="field !py-2 text-xs"></div>
+        </div>
+      </div>
+      <div class="grid grid-cols-[1fr_110px_110px] sm:grid-cols-[1.5fr_1fr_120px_110px] px-5 sm:px-6 py-3 text-[10px] uppercase tracking-[.12em] font-bold text-[#a0a69c] table-head"><span>Expense</span><span class="hidden sm:block">Category</span><span>Date</span><span class="text-right">Amount</span></div>
+      <div id="expenseList" class="divide-y divide-[#f0f2ed]"></div>
+      <div id="emptyState" class="hidden text-center py-14 px-5"><div class="text-3xl mb-3">☁</div><p class="font-bold text-sm">Nothing to see here yet</p><p class="text-xs text-[#9aa196] mt-1">Try changing your filters or add your first expense.</p><button class="btn btn-primary mt-4" onclick="openModal()">Add an expense</button></div>
+      <div class="px-5 sm:px-6 py-4 bg-[#fcfdfa] flex justify-between text-xs text-[#969d92]"><span id="resultsCount">Showing 0 expenses</span><span>Saved on this device</span></div>
+    </section>
+    <footer class="text-center text-[11px] text-[#a1a89e] py-7">A calmer way to keep tabs on your spending.</footer>
+  </main>
+</div>
+
+<div id="expenseModal" class="hidden fixed inset-0 z-50 modal-backdrop items-center justify-center p-4">
+  <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl p-6">
+    <div class="flex justify-between items-center mb-6"><div><h2 id="modalTitle" class="font-extrabold text-xl">Add an expense</h2><p class="text-xs text-[#969d92] mt-1">A few details and you're done.</p></div><button id="closeModal" class="w-8 h-8 rounded-full bg-[#f2f4ef] text-[#657060]">✕</button></div>
+    <form id="expenseForm" class="space-y-4">
+      <input type="hidden" id="expenseId">
+      <label class="block"><span class="text-xs font-bold text-[#697365] block mb-1.5">Description</span><input id="description" class="field" placeholder="e.g. Coffee with a friend" required maxlength="80"></label>
+      <div class="grid grid-cols-2 gap-3">
+        <label><span class="text-xs font-bold text-[#697365] block mb-1.5">Amount ($)</span><input id="amount" type="number" class="field" placeholder="0.00" min=".01" step=".01" required></label>
+        <label><span class="text-xs font-bold text-[#697365] block mb-1.5">Category</span><select id="category" class="field" required><option value="">Choose one</option><option>Food & dining</option><option>Transport</option><option>Shopping</option><option>Bills</option><option>Health</option><option>Entertainment</option><option>Other</option></select></label>
+      </div>
+      <label class="block"><span class="text-xs font-bold text-[#697365] block mb-1.5">Date</span><input id="date" type="date" class="field" required></label>
+      <div class="flex gap-2 pt-2"><button type="button" id="cancelModal" class="btn btn-quiet flex-1">Cancel</button><button type="submit" class="btn btn-primary flex-1">Save expense</button></div>
+    </form>
+  </div>
+</div>
+<div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-[#26382a] text-white text-xs px-4 py-3 rounded-xl shadow-lg opacity-0 pointer-events-none transition-opacity"></div>
+
+<script>
+const STORAGE_KEY='penny-expenses-v1';
+const categories=['Food & dining','Transport','Shopping','Bills','Health','Entertainment','Other'];
+const colors=['#789477','#d9a66c','#8b9bb4','#b5a0c9','#d47f72','#79aaa5','#b4b9ad'];
+const $=id=>document.getElementById(id);
+const today=new Date(); const iso=d=>{const x=new Date(d);return new Date(x.getTime()-x.getTimezoneOffset()*60000).toISOString().slice(0,10)};
+const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(Number(n)||0);
+let expenses=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null')||[
+ {id:crypto.randomUUID(),description:'Weekly groceries',amount:64.82,category:'Food & dining',date:iso(new Date(today-1*86400000))},
+ {id:crypto.randomUUID(),description:'Metro card top-up',amount:25,category:'Transport',date:iso(new Date(today-2*86400000))},
+ {id:crypto.randomUUID(),description:'A new notebook',amount:12.5,category:'Shopping',date:iso(new Date(today-3*86400000))},
+ {id:crypto.randomUUID(),description:'Monthly internet',amount:39.99,category:'Bills',date:iso(new Date(today-5*86400000))},
+ {id:crypto.randomUUID(),description:'Lunch with Sam',amount:18.75,category:'Food & dining',date:iso(new Date(today-7*86400000))},
+ {id:crypto.randomUUID(),description:'Cinema tickets',amount:28,category:'Entertainment',date:iso(new Date(today-9*86400000))},
+ {id:crypto.randomUUID(),description:'Pharmacy',amount:16.4,category:'Health',date:iso(new Date(today-12*86400000))},
+ {id:crypto.randomUUID(),description:'Coffee',amount:5.5,category:'Food & dining',date:iso(new Date(today-15*86400000))}
+];
+function persist(){localStorage.setItem(STORAGE_KEY,JSON.stringify(expenses))}
+function dateLabel(s){return new Date(s+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}
+function fillCategoryFilter(){ $('categoryFilter').innerHTML='<option value="">All categories</option>'+categories.map(c=>`<option>${c}</option>`).join('') }
+function filtered(){const cat=$('categoryFilter').value,from=$('fromDate').value,to=$('toDate').value,min=$('minAmount').value,max=$('maxAmount').value,q=$('searchInput').value.toLowerCase();return expenses.filter(e=>(!cat||e.category===cat)&&(!from||e.date>=from)&&(!to||e.date<=to)&&(min===''||e.amount>=+min)&&(max===''||e.amount<=+max)&&(!q||e.description.toLowerCase().includes(q))).sort((a,b)=>b.date.localeCompare(a.date))}
+function renderList(){const data=filtered();$('expenseList').innerHTML=data.map(e=>{const idx=categories.indexOf(e.category);return `<div class="expense-row grid grid-cols-[1fr_110px_110px] sm:grid-cols-[1.5fr_1fr_120px_110px] items-center px-5 sm:px-6 py-4 gap-2"><div class="flex items-center gap-3 min-w-0"><div class="w-9 h-9 rounded-xl grid place-items-center text-sm shrink-0" style="background:${colors[idx]}22;color:${colors[idx]}">${['◉','↗','◇','▤','＋','♫','•'][idx]}</div><div class="min-w-0"><div class="text-sm font-semibold truncate">${escapeHtml(e.description)}</div><div class="text-[11px] text-[#a0a69c] sm:hidden">${escapeHtml(e.category)}</div></div></div><div class="hidden sm:block"><span class="pill">${escapeHtml(e.category)}</span></div><div class="text-xs text-[#858e81]">${dateLabel(e.date)}</div><div class="flex items-center justify-end gap-3"><span class="text-sm font-bold tabular-nums">${money(e.amount)}</span><div class="expense-actions flex gap-1"><button title="Edit" aria-label="Edit expense" onclick="editExpense('${e.id}')" class="text-[#899487] hover:text-[#456b50] p-1">✎</button><button title="Delete" aria-label="Delete expense" onclick="deleteExpense('${e.id}')" class="text-[#b0aaa2] hover:text-red-500 p-1">×</button></div></div></div>`}).join('');$('emptyState').classList.toggle('hidden',data.length>0);$('resultsCount').textContent=`Showing ${data.length} expense${data.length===1?'':'s'}`;renderStats(data)}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderStats(data){const total=data.reduce((s,e)=>s+e.amount,0);const dates=data.map(e=>e.date).sort();let days=dates.length?Math.max(1,Math.round((new Date(dates.at(-1))-new Date(dates[0]))/86400000)+1):1;let sums={};data.forEach(e=>sums[e.category]=(sums[e.category]||0)+e.amount);let top=Object.entries(sums).sort((a,b)=>b[1]-a[1])[0];$('totalSpent').textContent=money(total);$('dailyAverage').textContent=money(total/days);$('transactionCount').textContent=data.length;$('topCategory').textContent=top?top[0]:'—';$('topCategorySub').textContent=top?money(top[1])+' total':'Your biggest spending area';}
+let trendChart,categoryChart;
+function renderCharts(){const range=+$('chartRange').value;const end=new Date();const start=new Date();start.setDate(end.getDate()-range+1);const labels=[],values=[];for(let i=0;i<range;i++){const d=new Date(start);d.setDate(start.getDate()+i);const key=iso(d);labels.push(range===7?d.toLocaleDateString('en-US',{weekday:'short'}):d.toLocaleDateString('en-US',{month:'short',day:'numeric'}));values.push(expenses.filter(e=>e.date===key).reduce((s,e)=>s+e.amount,0))}
+if(trendChart)trendChart.destroy();trendChart=new Chart($('trendChart'),{type:'line',data:{labels,datasets:[{data:values,borderColor:'#53785a',backgroundColor:'#53785a18',fill:true,tension:.35,borderWidth:2,pointRadius:range===7?3:0,pointHoverRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>money(c.raw)}}},scales:{x:{grid:{display:false},ticks:{color:'#a0a69c',maxTicksLimit:7,font:{size:10}}},y:{beginAtZero:true,grid:{color:'#f0f2ed'},ticks:{color:'#a0a69c',font:{size:10},callback:v=>'$'+v}}}}});
+let sums={};expenses.forEach(e=>sums[e.category]=(sums[e.category]||0)+e.amount);let entries=Object.entries(sums).sort((a,b)=>b[1]-a[1]);if(categoryChart)categoryChart.destroy();categoryChart=new Chart($('categoryChart'),{type:'doughnut',data:{labels:entries.map(x=>x[0]),datasets:[{data:entries.map(x=>x[1]),backgroundColor:entries.map(x=>colors[categories.indexOf(x[0])]),borderWidth:0,hoverOffset:4}]},options:{responsive:true,maintainAspectRatio:false,cutout:'72%',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.label}: ${money(c.raw)}`}}}}});$('categoryLegend').innerHTML=entries.length?entries.slice(0,5).map(([c,v])=>`<div class="flex justify-between items-center text-xs"><span class="flex items-center gap-2 text-[#70796d]"><i class="w-2 h-2 rounded-full" style="background:${colors[categories.indexOf(c)]}"></i>${escapeHtml(c)}</span><b class="text-[#3c453a]">${money(v)}</b></div>`).join(''):'<p class="text-xs text-[#9aa196]">Add expenses to see your breakdown.</p>'}
+function render(){renderList();renderCharts()}
+function openModal(expense){$('expenseForm').reset();$('expenseId').value=expense?.id||'';$('modalTitle').textContent=expense?'Edit expense':'Add an expense';$('description').value=expense?.description||'';$('amount').value=expense?.amount??'';$('category').value=expense?.category||'';$('date').value=expense?.date||iso(today);$('expenseModal').classList.remove('hidden');$('expenseModal').classList.add('flex');setTimeout(()=>$('description').focus(),50)}
+function closeModal(){$('expenseModal').classList.add('hidden');$('expenseModal').classList.remove('flex')}
+window.openModal=()=>openModal();
+window.editExpense=id=>{const e=expenses.find(x=>x.id===id);if(e)openModal(e)};
+window.deleteExpense=id=>{const e=expenses.find(x=>x.id===id);if(e&&confirm(`Delete "${e.description}"?`)){expenses=expenses.filter(x=>x.id!==id);persist();render();toast('Expense deleted')}}; 
+function toast(msg){$('toast').textContent=msg;$('toast').classList.remove('opacity-0');setTimeout(()=>$('toast').classList.add('opacity-0'),2200)}
+$('expenseForm').addEventListener('submit',e=>{e.preventDefault();const id=$('expenseId').value;const item={id:id||crypto.randomUUID(),description:$('description').value.trim(),amount:Number($('amount').value),category:$('category').value,date:$('date').value};if(!item.description||item.amount<=0||!item.category||!item.date)return;if(id)expenses=expenses.map(x=>x.id===id?item:x);else expenses.push(item);persist();closeModal();render();toast(id?'Changes saved':'Expense added')});
+$('addBtn').onclick=()=>openModal();$('closeModal').onclick=closeModal;$('cancelModal').onclick=closeModal;$('expenseModal').addEventListener('click',e=>{if(e.target===$('expenseModal'))closeModal()});
+['categoryFilter','fromDate','toDate','minAmount','maxAmount','searchInput'].forEach(id=>$(id).addEventListener('input',renderList));$('chartRange').addEventListener('change',renderCharts);
+$('clearFilters').onclick=()=>{['categoryFilter','fromDate','toDate','minAmount','maxAmount','searchInput'].forEach(id=>$(id).value='');renderList()};
+$('exportBtn').onclick=()=>{const rows=[['Date','Category','Description','Amount'],...filtered().map(e=>[e.date,e.category,e.description,e.amount])];const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='penny-expenses.csv';a.click();URL.revokeObjectURL(a.href)};
+fillCategoryFilter();persist();render();
+</script>
+</body>
+</html>

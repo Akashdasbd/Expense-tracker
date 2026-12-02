@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Penny is a personal expense tracker. Record expenses, filter them, and read the totals.">
+  <title>Penny, personal expense tracker</title>
+
+  <link rel="stylesheet" href="penny.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+  <script src="penny.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#expenses">Skip to expenses</a>
+
+  <div class="page">
+    <header class="site-header">
+      <div>
+        <h1 class="wordmark">Penny</h1>
+        <p class="tagline">Personal expense tracker</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn btn-ghost" id="export-csv">Export CSV</button>
+        <button type="button" class="btn btn-primary" id="add-expense">Add expense</button>
+      </div>
+    </header>
+
+    <p class="storage-warning" id="storage-warning" role="alert" hidden>
+      Local storage is blocked in this browser, so changes will not survive a refresh.
+    </p>
+
+    <main class="workspace">
+      <div class="ledger-column">
+        <section class="ledger" id="expenses" tabindex="-1" aria-labelledby="expenses-title">
+          <div class="ledger-head">
+            <h2 class="section-title" id="expenses-title">Expenses</h2>
+            <p class="ledger-note">Newest first</p>
+          </div>
+
+          <div class="filters" role="group" aria-label="Filter expenses">
+            <div class="field-group">
+              <label for="filter-category">Category</label>
+              <select id="filter-category" class="field">
+                <option value="">All categories</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="filter-from">From</label>
+              <input id="filter-from" class="field" type="date">
+            </div>
+            <div class="field-group">
+              <label for="filter-to">To</label>
+              <input id="filter-to" class="field" type="date">
+            </div>
+            <div class="field-group">
+              <label for="filter-min">Min amount</label>
+              <input id="filter-min" class="field" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00">
+            </div>
+            <div class="field-group">
+              <label for="filter-max">Max amount</label>
+              <input id="filter-max" class="field" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00">
+            </div>
+            <div class="field-group field-group--search">
+              <label for="filter-search">Search description</label>
+              <input id="filter-search" class="field" type="search" placeholder="e.g. coffee" autocomplete="off">
+            </div>
+          </div>
+
+          <div class="results-bar" id="results-bar" hidden>
+            <p class="results-count" id="results-count" aria-live="polite">Showing 0 expenses</p>
+            <button type="button" class="btn btn-ghost btn-sm" id="clear-filters">Clear filters</button>
+          </div>
+
+          <table class="ledger-table" id="ledger-table" aria-labelledby="expenses-title">
+            <colgroup>
+              <col class="col-date">
+              <col class="col-category">
+              <col class="col-description">
+              <col class="col-amount">
+              <col class="col-actions">
+            </colgroup>
+            <thead>
+              <tr>
+                <th scope="col">Date</th>
+                <th scope="col">Category</th>
+                <th scope="col">Description</th>
+                <th scope="col" class="cell-amount">Amount</th>
+                <th scope="col" class="cell-actions"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody id="ledger-body"></tbody>
+          </table>
+
+          <div class="state" id="empty-state" hidden>
+            <p class="state-title">The ledger is empty</p>
+            <p class="state-text">Add your first expense to start tracking where the money goes. Everything stays in this browser.</p>
+            <button type="button" class="btn btn-primary btn-sm" id="empty-add">Add expense</button>
+          </div>
+
+          <div class="state" id="no-results" hidden>
+            <p class="state-title">No expenses match these filters</p>
+            <p class="state-text">Widen the date or amount range, clear the search box, or choose another category.</p>
+            <button type="button" class="btn btn-ghost btn-sm" id="no-results-clear">Clear filters</button>
+          </div>
+        </section>
+      </div>
+
+      <aside class="summary" aria-labelledby="summary-title">
+        <div class="summary-head">
+          <h2 class="section-title" id="summary-title">Summary</h2>
+          <p class="summary-period" id="summary-period">All time</p>
+        </div>
+
+        <div class="total-block">
+          <p class="total-label">Total spent</p>
+          <p class="total-value" id="total-spent">$0.00</p>
+          <p class="total-meta" id="total-meta">Nothing recorded yet</p>
+        </div>
+
+        <div class="stat-row">
+          <div>
+            <p class="stat-label">Transactions</p>
+            <p class="stat-value" id="tx-count">0</p>
+          </div>
+          <div>
+            <p class="stat-label">Daily average</p>
+            <p class="stat-value" id="avg-day">$0.00</p>
+          </div>
+        </div>
+
+        <div class="top-category">
+          <p class="stat-label">Top category</p>
+          <p class="stat-value stat-value--name" id="top-category">None yet</p>
+          <p class="stat-meta" id="top-category-meta">Your biggest spending area</p>
+        </div>
+
+        <div class="chart-block">
+          <h3 class="chart-title">Spending by category</h3>
+          <div class="chart-box chart-box--donut" id="donut-box">
+            <canvas id="donut-chart" role="img" aria-label="Spending by category" hidden></canvas>
+            <p class="chart-empty" id="donut-empty">No categories to chart yet.</p>
+          </div>
+          <ul class="legend" id="donut-legend"></ul>
+        </div>
+
+        <div class="chart-block">
+          <h3 class="chart-title">Spending over time</h3>
+          <div class="chart-box chart-box--bar" id="bar-box">
+            <canvas id="bar-chart" role="img" aria-label="Spending over time" hidden></canvas>
+            <p class="chart-empty" id="bar-empty">No spending in this view.</p>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="site-footer">
+      <p>Stored in this browser. Nothing leaves the device.</p>
+    </footer>
+  </div>
+
+  <dialog class="dialog" id="expense-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-head">
+      <h2 class="dialog-title" id="dialog-title">Add an expense</h2>
+      <p class="dialog-sub">A date, a category, an amount, and a short note.</p>
+    </div>
+    <form class="form" id="expense-form" novalidate>
+      <div class="form-grid">
+        <div class="field-group">
+          <label for="exp-date">Date</label>
+          <input id="exp-date" class="field" type="date" name="date" aria-describedby="error-date">
+          <p class="field-error" id="error-date" hidden></p>
+        </div>
+        <div class="field-group">
+          <label for="exp-amount">Amount (USD)</label>
+          <input id="exp-amount" class="field" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0.00" name="amount" aria-describedby="error-amount">
+          <p class="field-error" id="error-amount" hidden></p>
+        </div>
+        <div class="field-group field-group--wide">
+          <label for="exp-category">Category</label>
+          <select id="exp-category" class="field" name="category" aria-describedby="error-category">
+            <option value="" disabled>Choose a category</option>
+          </select>
+          <p class="field-error" id="error-category" hidden></p>
+        </div>
+        <div class="field-group field-group--wide">
+          <label for="exp-description">Description</label>
+          <input id="exp-description" class="field" type="text" maxlength="80" placeholder="e.g. Groceries at the market" name="description" aria-describedby="error-description">
+          <p class="field-error" id="error-description" hidden></p>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" id="cancel-dialog">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="save-expense">Save expense</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast">
+    <span id="toast-text"></span>
+    <button type="button" class="toast-action" id="toast-undo">Undo</button>
+  </div>
+
+  <p class="sr-only" id="announcer" aria-live="polite"></p>
+</body>
+</html>

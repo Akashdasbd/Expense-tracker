@@ -1,0 +1,14 @@
+# Generated invoice PDFs
+invoice-*.pdf
+
+# Accidental shell-redirect artifact (empty file with a literal '!' name)
+\!h.includes('id
+
+# Tooling / editor config
+.commandcode/
+.agents/
+skills-lock.json
+
+# OS cruft
+.DS_Store
+Thumbs.db

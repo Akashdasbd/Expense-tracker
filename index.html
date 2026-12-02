@@ -1,0 +1,1752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Penny is a personal expense tracker. Record expenses, filter them, and read the totals.">
+  <title>Penny — Expense tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #20251f;
+      --ink-2: #3c453a;
+      --muted: #7c8578;
+      --soft: #9aa196;
+      --line: #e9ece5;
+      --line-soft: #edf0ea;
+      --green: #456b50;
+      --green-strong: #35563f;
+      --green-soft: #eaf0e8;
+      --paper: #f7f8f4;
+      --card: #ffffff;
+      --danger: #c0503f;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      font-family: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3, .brand { font-family: 'Manrope', sans-serif; letter-spacing: -0.02em; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    [hidden] { display: none !important; }
+
+    .skip-link {
+      position: fixed;
+      left: 16px;
+      top: -60px;
+      z-index: 60;
+      background: var(--ink);
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      text-decoration: none;
+      transition: top .18s ease;
+    }
+    .skip-link:focus { top: 16px; }
+
+    :focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+    }
+
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: var(--green);
+      color: #fff;
+      font-family: 'Manrope', sans-serif;
+      font-weight: 800;
+      font-size: 18px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #747d71;
+      text-decoration: none;
+      transition: background .18s ease, color .18s ease;
+    }
+    .nav-item:hover { background: #f6f8f4; color: var(--ink); }
+    .nav-item.active { background: var(--green-soft); color: #365b40; }
+    .nav-item svg { width: 17px; height: 17px; flex: none; }
+
+    .stat-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: #eff4ed;
+      color: var(--green);
+      flex: none;
+    }
+    .stat-icon svg { width: 17px; height: 17px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 10px 15px;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.2;
+      cursor: pointer;
+      transition: background .18s ease, border-color .18s ease, color .18s ease, opacity .18s ease;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn-primary { background: var(--green); color: #fff; }
+    .btn-primary:hover { background: var(--green-strong); }
+    .btn-quiet { background: #f2f4ef; color: #4d594c; }
+    .btn-quiet:hover { background: #e8ede5; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover { background: #a8422f; }
+
+    .field {
+      width: 100%;
+      border: 1px solid #e3e7de;
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: #fff;
+      font: inherit;
+      font-size: 14px;
+      color: #30372f;
+      outline: none;
+      transition: border-color .18s ease, box-shadow .18s ease;
+    }
+    .field::placeholder { color: #a4aaa0; }
+    .field:hover { border-color: #cfd6c9; }
+    .field:focus { border-color: #71927a; box-shadow: 0 0 0 3px #456b5014; }
+    .field[aria-invalid="true"] { border-color: var(--danger); box-shadow: 0 0 0 3px #c0503f14; }
+    select.field {
+      appearance: none;
+      background-image: linear-gradient(45deg, transparent 50%, #8b9387 50%), linear-gradient(135deg, #8b9387 50%, transparent 50%);
+      background-position: calc(100% - 17px) 55%, calc(100% - 12px) 55%;
+      background-size: 5px 5px, 5px 5px;
+      background-repeat: no-repeat;
+      padding-right: 32px;
+    }
+    .field-error { margin-top: 4px; font-size: 11.5px; color: var(--danger); }
+
+    .pill {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 99px;
+      background: #f1f4ef;
+      color: #596b56;
+      white-space: nowrap;
+    }
+
+    .cat-icon {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      flex: none;
+    }
+    .cat-icon svg { width: 16px; height: 16px; }
+
+    .table-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 128px 118px 156px;
+      gap: 12px;
+      align-items: center;
+      padding: 10px 24px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--soft);
+    }
+    .expense-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 128px 118px 156px;
+      gap: 12px;
+      align-items: center;
+      padding: 14px 24px;
+      transition: background .15s ease;
+    }
+    .expense-row:hover { background: #fafbf8; }
+
+    .row-btn {
+      display: inline-grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: transparent;
+      color: #8b9387;
+      cursor: pointer;
+      transition: background .15s ease, color .15s ease, border-color .15s ease;
+    }
+    .row-btn svg { width: 15px; height: 15px; }
+    .row-btn:hover { background: #f2f4ef; border-color: var(--line); color: var(--ink); }
+    .row-btn.danger:hover { color: var(--danger); }
+
+    .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+
+    .modal {
+      width: min(440px, calc(100vw - 32px));
+      max-width: 100%;
+      margin: auto;
+      padding: 0;
+      border: 0;
+      border-radius: 18px;
+      background: transparent;
+      overflow: visible;
+    }
+    .modal::backdrop { background: rgba(29, 40, 31, .45); backdrop-filter: blur(3px); }
+    .modal[open] { animation: modal-in .18s cubic-bezier(.22, 1, .36, 1); }
+    @keyframes modal-in {
+      from { opacity: 0; transform: translateY(8px) scale(.98); }
+      to { opacity: 1; transform: none; }
+    }
+    .modal-card {
+      background: #fff;
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(29, 40, 31, .22);
+    }
+    .icon-close {
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      border: 0;
+      border-radius: 999px;
+      background: #f2f4ef;
+      color: #657060;
+      cursor: pointer;
+      transition: background .15s ease, color .15s ease;
+    }
+    .icon-close:hover { background: #e8ede5; color: var(--ink); }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      max-width: calc(100vw - 32px);
+      padding: 11px 12px 11px 16px;
+      background: #26382a;
+      color: #eef2ea;
+      border-radius: 12px;
+      font-size: 12.5px;
+      box-shadow: 0 12px 32px rgba(29, 40, 31, .28);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translate(-50%, 12px);
+      transition: opacity .18s ease, transform .18s ease, visibility 0s linear .18s;
+    }
+    .toast.show {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translate(-50%, 0);
+      transition-delay: 0s;
+    }
+    .toast-undo {
+      border: 0;
+      background: transparent;
+      color: #cfe0cd;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .toast-undo:hover { background: rgba(207, 224, 205, .14); }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 639px) {
+      .table-head { display: none; }
+      .expense-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+        padding: 14px 20px;
+        row-gap: 2px;
+      }
+      .expense-row .col-cat,
+      .expense-row .col-date { display: none; }
+      .cat-icon { width: 34px; height: 34px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: .001ms !important;
+        transition-duration: .001ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#transactions">Skip to expenses</a>
+
+  <div class="min-h-screen">
+    <aside class="hidden lg:flex fixed inset-y-0 left-0 w-60 bg-white border-r border-[#e9ece5] px-5 py-7 flex-col">
+      <a class="brand flex items-center gap-3 text-xl font-extrabold" href="#overview">
+        <span class="brand-mark">p</span>
+        <span>penny</span>
+        <span class="text-[#a4aaa0] text-[10px] font-semibold tracking-wide">BETA</span>
+      </a>
+
+      <p class="uppercase tracking-[.16em] text-[10px] text-[#a0a69c] font-bold mt-12 mb-3">Workspace</p>
+      <nav class="space-y-1" aria-label="Sections">
+        <a href="#overview" class="nav-item active" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          <span>Overview</span>
+        </a>
+        <a href="#transactions" class="nav-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          <span>Transactions</span>
+        </a>
+        <button type="button" id="manageCategories" class="nav-item w-full text-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+          <span>Categories</span>
+        </button>
+      </nav>
+
+      <div class="mt-auto rounded-2xl bg-[#f5f7f2] p-4">
+        <div class="text-xs font-bold text-[#456b50] mb-1.5">A little reminder</div>
+        <p class="text-xs leading-5 text-[#7c8578]">Small, consistent check-ins make a big difference. Keep an eye on where it goes.</p>
+      </div>
+      <div class="flex items-center gap-3 mt-5 pt-5 border-t border-[#edf0ea]">
+        <div class="w-9 h-9 rounded-full bg-[#e8eee5] grid place-items-center text-sm font-bold text-[#456b50]">P</div>
+        <div>
+          <div class="text-xs font-bold">My wallet</div>
+          <div class="text-[11px] text-[#969d92]">Personal account</div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="lg:ml-60">
+      <main id="overview" class="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-10 py-6 sm:py-8">
+        <header class="flex items-start justify-between gap-4 mb-7">
+          <div>
+            <a href="#overview" class="lg:hidden brand flex items-center gap-2 text-xl font-extrabold mb-5">
+              <span class="brand-mark !w-8 !h-8 !text-base">p</span>
+              <span>penny</span>
+            </a>
+            <p class="text-xs text-[#939a90] mb-1" data-today>Today</p>
+            <h1 class="text-2xl sm:text-[28px] font-extrabold text-[#20251f]">Your money, in perspective.</h1>
+          </div>
+          <div class="flex items-center gap-2 pt-1 shrink-0">
+            <button type="button" id="manageCategoriesMobile" class="btn btn-quiet lg:hidden" aria-label="Manage categories">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+              <span class="hidden sm:inline">Categories</span>
+            </button>
+            <button type="button" id="exportBtn" class="btn btn-quiet hidden sm:inline-flex">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Export CSV
+            </button>
+            <button type="button" id="addBtn" class="btn btn-primary">
+              <span class="text-lg leading-none -mt-px">+</span>
+              Add expense
+            </button>
+          </div>
+        </header>
+
+        <p id="storageWarning" class="hidden mb-5 rounded-xl border border-[#e3c39a] bg-[#fbf0e4] px-4 py-2.5 text-xs text-[#7a4a12]" role="alert">
+          Local storage is blocked in this browser, so changes will not survive a refresh.
+        </p>
+
+        <section id="summary" aria-label="Summary" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-4">
+          <article class="panel p-5">
+            <div class="flex items-start justify-between">
+              <span class="text-xs text-[#899187] font-semibold">Total spent</span>
+              <span class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg></span>
+            </div>
+            <div id="totalSpent" class="text-[27px] font-extrabold tabular mt-3">$0.00</div>
+            <p class="text-[11px] text-[#9aa196] mt-1">For selected period</p>
+          </article>
+          <article class="panel p-5">
+            <div class="flex items-start justify-between">
+              <span class="text-xs text-[#899187] font-semibold">Daily average</span>
+              <span class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>
+            </div>
+            <div id="dailyAverage" class="text-[27px] font-extrabold tabular mt-3">$0.00</div>
+            <p class="text-[11px] text-[#9aa196] mt-1">Based on days in range</p>
+          </article>
+          <article class="panel p-5">
+            <div class="flex items-start justify-between">
+              <span class="text-xs text-[#899187] font-semibold">Transactions</span>
+              <span class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></span>
+            </div>
+            <div id="transactionCount" class="text-[27px] font-extrabold tabular mt-3">0</div>
+            <p class="text-[11px] text-[#9aa196] mt-1">Expenses recorded</p>
+          </article>
+          <article class="panel p-5">
+            <div class="flex items-start justify-between">
+              <span class="text-xs text-[#899187] font-semibold">Top category</span>
+              <span class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+            </div>
+            <div id="topCategory" class="text-[23px] font-extrabold mt-3 truncate">—</div>
+            <p id="topCategorySub" class="text-[11px] text-[#9aa196] mt-1 truncate">Your biggest spending area</p>
+          </article>
+        </section>
+
+        <section class="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-4" aria-label="Charts">
+          <article class="panel p-5 sm:p-6 xl:col-span-2">
+            <div class="flex items-start justify-between gap-3 mb-5">
+              <div>
+                <h2 class="font-bold text-base">Spending over time</h2>
+                <p class="text-xs text-[#9aa196] mt-1">A closer look at your daily expenses</p>
+              </div>
+              <select id="chartRange" class="field !w-auto !py-2 text-xs" aria-label="Chart range">
+                <option value="7">Last 7 days</option>
+                <option value="30" selected>Last 30 days</option>
+                <option value="90">Last 90 days</option>
+              </select>
+            </div>
+            <div class="h-[220px] relative">
+              <canvas id="trendChart" role="img" aria-label="Spending over time"></canvas>
+              <p id="trendEmpty" class="absolute inset-0 grid place-items-center text-xs text-[#9aa196]" hidden>No spending in this view.</p>
+            </div>
+          </article>
+
+          <article class="panel p-5 sm:p-6">
+            <div class="mb-5">
+              <h2 class="font-bold text-base">By category</h2>
+              <p class="text-xs text-[#9aa196] mt-1">Where your money is going</p>
+            </div>
+            <div class="h-[175px] relative flex justify-center">
+              <canvas id="categoryChart" role="img" aria-label="Spending by category"></canvas>
+              <p id="donutEmpty" class="absolute inset-0 grid place-items-center text-xs text-[#9aa196] text-center px-4">Add expenses to see your breakdown.</p>
+            </div>
+            <div id="categoryLegend" class="mt-5 space-y-2.5"></div>
+          </article>
+        </section>
+
+        <section id="transactions" class="panel overflow-hidden scroll-mt-6" aria-labelledby="transactionsTitle">
+          <div class="p-5 sm:p-6 border-b border-[#edf0ea]">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div>
+                <h2 id="transactionsTitle" class="font-bold text-base">Recent expenses</h2>
+                <p class="text-xs text-[#9aa196] mt-1">Keep track of the little things</p>
+              </div>
+              <div class="flex flex-col sm:flex-row gap-2 sm:items-center w-full lg:w-auto">
+                <div class="relative flex-1 sm:flex-none">
+                  <svg class="absolute left-3 top-1/2 -translate-y-1/2 text-[#a0a69c]" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                  <input id="searchInput" class="field !pl-9 sm:!w-56" type="search" placeholder="Search description…" aria-label="Search description" autocomplete="off">
+                </div>
+                <button type="button" id="clearFilters" class="btn btn-quiet whitespace-nowrap">Clear filters</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4">
+              <select id="categoryFilter" class="field" aria-label="Filter by category">
+                <option value="">All categories</option>
+              </select>
+              <input id="fromDate" class="field" type="date" aria-label="From date">
+              <input id="toDate" class="field" type="date" aria-label="To date">
+              <div class="col-span-2 sm:col-span-1 flex gap-2">
+                <input id="minAmount" class="field" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Min $" aria-label="Minimum amount">
+                <input id="maxAmount" class="field" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Max $" aria-label="Maximum amount">
+              </div>
+            </div>
+          </div>
+
+          <div class="table-head" aria-hidden="true">
+            <span>Expense</span>
+            <span>Category</span>
+            <span>Date</span>
+            <span class="text-right">Amount</span>
+          </div>
+
+          <div id="expenseList" class="divide-y divide-[#f0f2ed]"></div>
+
+          <div id="emptyState" class="hidden text-center py-14 px-5">
+            <div class="w-12 h-12 rounded-2xl bg-[#f2f5ef] text-[#7c9276] grid place-items-center mx-auto mb-4">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            </div>
+            <p id="emptyTitle" class="font-bold text-sm">Nothing here yet</p>
+            <p id="emptyText" class="text-xs text-[#9aa196] mt-1 max-w-xs mx-auto">Add your first expense to start seeing where the money goes.</p>
+            <button type="button" id="emptyAction" data-action="add" class="btn btn-primary mt-4">Add an expense</button>
+          </div>
+
+          <div class="px-5 sm:px-6 py-4 bg-[#fcfdfa] flex items-center justify-between gap-3 text-xs text-[#969d92]">
+            <span id="resultsCount" aria-live="polite">Showing 0 expenses</span>
+            <span>Saved on this device</span>
+          </div>
+        </section>
+
+        <footer class="text-center text-[11px] text-[#a1a89e] py-7">A calmer way to keep tabs on your spending.</footer>
+      </main>
+    </div>
+  </div>
+
+  <dialog id="expenseModal" class="modal" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="flex justify-between items-start gap-4 mb-6">
+        <div>
+          <h2 id="modalTitle" class="font-extrabold text-xl">Add an expense</h2>
+          <p class="text-xs text-[#969d92] mt-1">A few details and you're done.</p>
+        </div>
+        <button type="button" id="closeModal" class="icon-close" aria-label="Close dialog">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <form id="expenseForm" class="space-y-4" novalidate>
+        <input type="hidden" id="expenseId">
+        <div>
+          <label for="description" class="block text-xs font-bold text-[#697365] mb-1.5">Description</label>
+          <input id="description" class="field" type="text" maxlength="80" placeholder="e.g. Coffee with a friend" aria-describedby="errorDescription" autocomplete="off">
+          <p class="field-error" id="errorDescription" hidden></p>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="amount" class="block text-xs font-bold text-[#697365] mb-1.5">Amount ($)</label>
+            <input id="amount" class="field" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0.00" aria-describedby="errorAmount">
+            <p class="field-error" id="errorAmount" hidden></p>
+          </div>
+          <div>
+            <label for="category" class="block text-xs font-bold text-[#697365] mb-1.5">Category</label>
+            <select id="category" class="field" aria-describedby="errorCategory">
+              <option value="" disabled selected>Choose one</option>
+            </select>
+            <p class="field-error" id="errorCategory" hidden></p>
+          </div>
+        </div>
+        <div>
+          <label for="date" class="block text-xs font-bold text-[#697365] mb-1.5">Date</label>
+          <input id="date" class="field" type="date" aria-describedby="errorDate">
+          <p class="field-error" id="errorDate" hidden></p>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="button" id="cancelModal" class="btn btn-quiet flex-1">Cancel</button>
+          <button type="submit" id="saveBtn" class="btn btn-primary flex-1">Save expense</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <dialog id="confirmModal" class="modal" aria-labelledby="confirmTitle" aria-describedby="confirmText">
+    <div class="modal-card">
+      <div class="flex items-start gap-3.5 mb-5">
+        <span class="grid place-items-center w-10 h-10 rounded-xl bg-[#fbeeeb] text-[#c0503f] shrink-0">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg>
+        </span>
+        <div class="min-w-0">
+          <h2 id="confirmTitle" class="font-extrabold text-lg">Delete this expense?</h2>
+          <p id="confirmText" class="text-xs text-[#969d92] mt-1 leading-5">This will remove the expense from your ledger.</p>
+        </div>
+      </div>
+      <div id="confirmTransfer" class="mb-5" hidden>
+        <label for="transferTarget" class="block text-xs font-bold text-[#697365] mb-1.5">Move these expenses to</label>
+        <select id="transferTarget" class="field"></select>
+      </div>
+      <div class="flex gap-2">
+        <button type="button" id="confirmCancel" class="btn btn-quiet flex-1">Cancel</button>
+        <button type="button" id="confirmDelete" class="btn btn-danger flex-1">Delete</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="categoryModal" class="modal" aria-labelledby="categoryTitle">
+    <div class="modal-card">
+      <div class="flex justify-between items-start gap-4 mb-5">
+        <div>
+          <h2 id="categoryTitle" class="font-extrabold text-xl">Categories</h2>
+          <p class="text-xs text-[#969d92] mt-1">Add or remove the categories you track.</p>
+        </div>
+        <button type="button" id="closeCategoryModal" class="icon-close" aria-label="Close dialog">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <ul id="categoryList" class="space-y-1 max-h-[46vh] overflow-y-auto -mx-1 px-1"></ul>
+      <p id="categoryNote" class="text-xs font-semibold text-[#456b50] mt-3 hidden" role="status" aria-live="polite"></p>
+
+      <form id="addCategoryForm" class="mt-5 pt-5 border-t border-[#edf0ea]" novalidate>
+        <label for="newCategoryName" class="block text-xs font-bold text-[#697365] mb-1.5">New category</label>
+        <div class="flex gap-2">
+          <input id="newCategoryName" class="field" type="text" maxlength="24" placeholder="e.g. Pets" aria-describedby="errorCategoryName" autocomplete="off">
+          <button type="submit" id="addCategoryBtn" class="btn btn-primary whitespace-nowrap">Add</button>
+        </div>
+        <p class="field-error" id="errorCategoryName" hidden></p>
+      </form>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button type="button" id="toastUndo" class="toast-undo hidden">Undo</button>
+  </div>
+
+  <p id="announcer" class="sr-only" aria-live="polite"></p>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    const STORAGE_KEY = 'expense-tracker:v1';
+    const CATEGORY_STORAGE_KEY = 'expense-tracker:categories:v1';
+
+    const TAG_ICON = '<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>';
+
+    const DEFAULT_CATEGORIES = [
+      { name: 'Food', color: '#789477', icon: '<path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/>' },
+      { name: 'Transport', color: '#d9a66c', icon: '<rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>' },
+      { name: 'Housing', color: '#b5a0c9', icon: '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>' },
+      { name: 'Utilities', color: '#8b9bb4', icon: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>' },
+      { name: 'Health', color: '#d47f72', icon: '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>' },
+      { name: 'Entertainment', color: '#79aaa5', icon: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>' },
+      { name: 'Shopping', color: '#c9a27e', icon: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/>' },
+      { name: 'Other', color: '#a8ada3', icon: TAG_ICON }
+    ];
+
+    const CATEGORY_COLORS = ['#7f9db9', '#b98c9a', '#9aa86f', '#c08a5e', '#8f86b8', '#6fa8a0', '#c98f6a', '#8e9ab0'];
+
+    const CATEGORY_ICONS = [
+      TAG_ICON,
+      '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+      '<path d="M5 2h14v20l-7-5-7 5z"/>',
+      '<circle cx="12" cy="12" r="9"/>',
+      '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><polyline points="3 7 12 11 21 7"/><line x1="12" y1="11" x2="12" y2="21"/>',
+      '<path d="M4 22V4s1-1 4-1 4 2 8 2 4-1 4-1v10s-1 1-4 1-4-2-8-2-4 1-4 1"/>'
+    ];
+
+    const OTHER = 'Other';
+
+    let categories = [];
+
+    const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+    const dateFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+    let expenses = [];
+    let undoAction = null;
+    let toastTimer = 0;
+    let trendChart = null;
+    let donutChart = null;
+    let confirmAction = null;
+    let confirmReturnFocus = null;
+    let categoryReturnFocus = null;
+    let editingCategory = null;
+
+    function iso(date) {
+      const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+      return local.toISOString().slice(0, 10);
+    }
+
+    function newId() {
+      if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+        return window.crypto.randomUUID();
+      }
+      return 'e-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, (character) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[character]));
+    }
+
+    function parseAmount(value) {
+      const number = Number(value);
+      return Number.isFinite(number) ? number : 0;
+    }
+
+    function dateLabel(value) {
+      return dateFormat.format(new Date(value + 'T12:00:00'));
+    }
+
+    function meta(name) {
+      return categories.find((category) => category.name === name) ||
+        { name, color: '#a8ada3', icon: TAG_ICON };
+    }
+
+    function categoryNames() {
+      return categories.map((category) => category.name);
+    }
+
+    function countInCategory(name) {
+      return expenses.filter((expense) => expense.category === name).length;
+    }
+
+    function announce(message) {
+      $('announcer').textContent = '';
+      window.setTimeout(() => { $('announcer').textContent = message; }, 30);
+    }
+
+    function normalize(item) {
+      return {
+        id: String(item.id || newId()),
+        date: String(item.date || iso(new Date())),
+        category: categoryNames().includes(item.category) ? item.category : OTHER,
+        amount: Math.max(0, parseAmount(item.amount)),
+        description: String(item.description || '').slice(0, 80),
+        createdAt: Number(item.createdAt) || Date.now()
+      };
+    }
+
+    function seed() {
+      const day = (offset) => iso(new Date(Date.now() - offset * 86400000));
+      return [
+        { description: 'Weekly groceries', amount: 64.82, category: 'Food', date: day(1) },
+        { description: 'Metro card top-up', amount: 25, category: 'Transport', date: day(2) },
+        { description: 'A new notebook', amount: 12.5, category: 'Shopping', date: day(3) },
+        { description: 'Monthly internet', amount: 39.99, category: 'Utilities', date: day(5) },
+        { description: 'Lunch with Sam', amount: 18.75, category: 'Food', date: day(7) },
+        { description: 'Cinema tickets', amount: 28, category: 'Entertainment', date: day(9) },
+        { description: 'Pharmacy', amount: 16.4, category: 'Health', date: day(12) },
+        { description: 'Coffee', amount: 5.5, category: 'Food', date: day(15) }
+      ].map(normalize);
+    }
+
+    function load() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return seed();
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return seed();
+        return parsed.filter((item) => item && typeof item === 'object').map(normalize);
+      } catch (error) {
+        $('storageWarning').hidden = false;
+        return seed();
+      }
+    }
+
+    function persist() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses));
+        $('storageWarning').hidden = true;
+      } catch (error) {
+        $('storageWarning').hidden = false;
+      }
+    }
+
+    function loadCategories() {
+      const fallback = DEFAULT_CATEGORIES.map((category) => ({ ...category }));
+      let stored = null;
+
+      try {
+        const raw = localStorage.getItem(CATEGORY_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            const seen = new Set();
+            stored = parsed
+              .filter((item) => item && typeof item === 'object' && typeof item.name === 'string' && item.name.trim())
+              .map((item) => ({
+                name: item.name.trim().slice(0, 24),
+                color: typeof item.color === 'string' ? item.color : '#a8ada3',
+                icon: typeof item.icon === 'string' ? item.icon : TAG_ICON
+              }))
+              .filter((item) => {
+                const key = item.name.toLowerCase();
+                if (seen.has(key)) return false;
+                seen.add(key);
+                return true;
+              });
+          }
+        }
+      } catch (error) {
+        $('storageWarning').hidden = false;
+      }
+
+      const list = stored && stored.length ? stored : fallback;
+
+      if (!list.some((category) => category.name === OTHER)) {
+        list.push(DEFAULT_CATEGORIES.find((category) => category.name === OTHER));
+      }
+
+      return list;
+    }
+
+    function persistCategories() {
+      try {
+        localStorage.setItem(CATEGORY_STORAGE_KEY, JSON.stringify(categories));
+        $('storageWarning').hidden = true;
+      } catch (error) {
+        $('storageWarning').hidden = false;
+      }
+    }
+
+    function readFilters() {
+      return {
+        category: $('categoryFilter').value,
+        from: $('fromDate').value,
+        to: $('toDate').value,
+        min: $('minAmount').value,
+        max: $('maxAmount').value,
+        search: $('searchInput').value.trim().toLowerCase()
+      };
+    }
+
+    function hasFilters(filters) {
+      return Boolean(filters.category || filters.from || filters.to || filters.min !== '' || filters.max !== '' || filters.search);
+    }
+
+    function getFiltered() {
+      const filters = readFilters();
+      const min = filters.min === '' ? null : Number(filters.min);
+      const max = filters.max === '' ? null : Number(filters.max);
+
+      return expenses
+        .filter((expense) => {
+          if (filters.category && expense.category !== filters.category) return false;
+          if (filters.from && expense.date < filters.from) return false;
+          if (filters.to && expense.date > filters.to) return false;
+          if (min !== null && Number.isFinite(min) && expense.amount < min) return false;
+          if (max !== null && Number.isFinite(max) && expense.amount > max) return false;
+          if (filters.search && !expense.description.toLowerCase().includes(filters.search)) return false;
+          return true;
+        })
+        .sort((a, b) => (a.date !== b.date ? b.date.localeCompare(a.date) : b.createdAt - a.createdAt));
+    }
+
+    function categoryIcon(category) {
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + meta(category).icon + '</svg>';
+    }
+
+    function rowHtml(expense) {
+      const color = meta(expense.category).color;
+      return `
+        <div class="expense-row" data-id="${escapeHtml(expense.id)}">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="cat-icon" style="background:${color}1f;color:${color}">${categoryIcon(expense.category)}</span>
+            <div class="min-w-0">
+              <div class="text-sm font-semibold text-[#2c332b] truncate">${escapeHtml(expense.description)}</div>
+              <div class="sm:hidden text-[11px] text-[#9aa196] mt-0.5 truncate">${escapeHtml(expense.category)} · ${escapeHtml(dateLabel(expense.date))}</div>
+            </div>
+          </div>
+          <div class="col-cat"><span class="pill">${escapeHtml(expense.category)}</span></div>
+          <div class="col-date text-xs text-[#858e81] tabular">${escapeHtml(dateLabel(expense.date))}</div>
+          <div class="flex items-center justify-end gap-1.5">
+            <span class="text-sm font-bold tabular">${money.format(expense.amount)}</span>
+            <div class="flex gap-0.5">
+              <button type="button" class="row-btn" data-edit="${escapeHtml(expense.id)}" aria-label="Edit ${escapeHtml(expense.description)}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3Z"/><path d="M14.5 5.5 18.5 9.5"/></svg>
+              </button>
+              <button type="button" class="row-btn danger" data-delete="${escapeHtml(expense.id)}" aria-label="Delete ${escapeHtml(expense.description)}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderList(data) {
+      $('expenseList').innerHTML = data.map(rowHtml).join('');
+
+      $('resultsCount').textContent = `Showing ${data.length} ${data.length === 1 ? 'expense' : 'expenses'}`;
+
+      const empty = $('emptyState');
+      if (data.length > 0) {
+        empty.classList.add('hidden');
+        return;
+      }
+
+      empty.classList.remove('hidden');
+      if (expenses.length === 0) {
+        $('emptyTitle').textContent = 'Nothing here yet';
+        $('emptyText').textContent = 'Add your first expense to start seeing where the money goes.';
+        $('emptyAction').textContent = 'Add an expense';
+        $('emptyAction').dataset.action = 'add';
+      } else {
+        $('emptyTitle').textContent = 'No expenses match';
+        $('emptyText').textContent = 'Try changing your filters, widening the dates, or clearing the search.';
+        $('emptyAction').textContent = 'Clear filters';
+        $('emptyAction').dataset.action = 'clear';
+      }
+    }
+
+    function spanDays(data) {
+      if (!data.length) return 1;
+      const dates = data.map((expense) => expense.date).sort();
+      const first = new Date(dates[0] + 'T12:00:00');
+      const last = new Date(dates[dates.length - 1] + 'T12:00:00');
+      return Math.max(1, Math.round((last - first) / 86400000) + 1);
+    }
+
+    function totalsByCategory(data) {
+      const sums = new Map();
+      data.forEach((expense) => {
+        sums.set(expense.category, (sums.get(expense.category) || 0) + expense.amount);
+      });
+      return Array.from(sums.entries()).sort((a, b) => b[1] - a[1]);
+    }
+
+    function renderStats(data) {
+      const total = data.reduce((sum, expense) => sum + expense.amount, 0);
+      const entries = totalsByCategory(data);
+
+      $('totalSpent').textContent = money.format(total);
+      $('dailyAverage').textContent = money.format(total / spanDays(data));
+      $('transactionCount').textContent = String(data.length);
+
+      if (entries.length) {
+        $('topCategory').textContent = entries[0][0];
+        $('topCategorySub').textContent = `${money.format(entries[0][1])} · ${Math.round(entries[0][1] / total * 100)}% of spend`;
+      } else {
+        $('topCategory').textContent = '—';
+        $('topCategorySub').textContent = 'Your biggest spending area';
+      }
+    }
+
+    function renderLegend(data) {
+      const total = data.reduce((sum, expense) => sum + expense.amount, 0);
+      const entries = totalsByCategory(data);
+
+      if (!entries.length) {
+        $('categoryLegend').innerHTML = '<p class="text-xs text-[#9aa196]">Add expenses to see your breakdown.</p>';
+        return;
+      }
+
+      $('categoryLegend').innerHTML = entries.map(([category, value]) => `
+        <div class="flex items-center justify-between gap-3 text-xs">
+          <span class="flex items-center gap-2 min-w-0 text-[#70796d]">
+            <i class="dot" style="background:${meta(category).color}"></i>
+            <span class="truncate">${escapeHtml(category)}</span>
+          </span>
+          <span class="flex items-center gap-3 shrink-0">
+            <span class="text-[#9aa196] tabular">${total ? Math.round(value / total * 100) : 0}%</span>
+            <b class="text-[#3c453a] tabular">${money.format(value)}</b>
+          </span>
+        </div>`).join('');
+    }
+
+    function renderDonut(data) {
+      renderLegend(data);
+      const entries = totalsByCategory(data);
+      const canvas = $('categoryChart');
+      const empty = $('donutEmpty');
+
+      if (typeof Chart === 'undefined') {
+        canvas.hidden = true;
+        empty.hidden = false;
+        empty.textContent = 'Charts need a network connection to load.';
+        return;
+      }
+
+      if (!entries.length) {
+        if (donutChart) { donutChart.destroy(); donutChart = null; }
+        canvas.hidden = true;
+        empty.hidden = false;
+        empty.textContent = 'Add expenses to see your breakdown.';
+        return;
+      }
+
+      canvas.hidden = false;
+      empty.hidden = true;
+
+      const labels = entries.map((entry) => entry[0]);
+      const values = entries.map((entry) => entry[1]);
+      const colors = entries.map((entry) => meta(entry[0]).color);
+
+      if (donutChart) {
+        donutChart.data.labels = labels;
+        donutChart.data.datasets[0].data = values;
+        donutChart.data.datasets[0].backgroundColor = colors;
+        donutChart.update();
+        return;
+      }
+
+      donutChart = new Chart(canvas, {
+        type: 'doughnut',
+        data: {
+          labels,
+          datasets: [{ data: values, backgroundColor: colors, borderWidth: 0, hoverOffset: 4 }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '72%',
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#20251f',
+              padding: 10,
+              displayColors: false,
+              callbacks: { label: (context) => `${context.label}: ${money.format(context.raw)}` }
+            }
+          }
+        }
+      });
+    }
+
+    function renderTrend(data) {
+      const canvas = $('trendChart');
+      const empty = $('trendEmpty');
+
+      if (typeof Chart === 'undefined') {
+        canvas.hidden = true;
+        empty.hidden = false;
+        empty.textContent = 'Charts need a network connection to load.';
+        return;
+      }
+
+      const range = Number($('chartRange').value);
+      const labels = [];
+      const values = [];
+      const end = new Date();
+
+      for (let offset = range - 1; offset >= 0; offset -= 1) {
+        const date = new Date(end);
+        date.setDate(end.getDate() - offset);
+        const key = iso(date);
+        labels.push(range === 7 ? date.toLocaleDateString('en-US', { weekday: 'short' }) : date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
+        values.push(data.filter((expense) => expense.date === key).reduce((sum, expense) => sum + expense.amount, 0));
+      }
+
+      const hasData = values.some((value) => value > 0);
+      canvas.hidden = !hasData;
+      empty.hidden = hasData;
+      if (!hasData) {
+        if (trendChart) { trendChart.destroy(); trendChart = null; }
+        return;
+      }
+
+      if (trendChart) {
+        trendChart.data.labels = labels;
+        trendChart.data.datasets[0].data = values;
+        trendChart.update();
+        return;
+      }
+
+      trendChart = new Chart(canvas, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            data: values,
+            borderColor: '#53785a',
+            backgroundColor: 'rgba(83, 120, 90, 0.10)',
+            fill: true,
+            tension: 0.35,
+            borderWidth: 2,
+            pointRadius: range === 7 ? 3 : 0,
+            pointHoverRadius: 4,
+            pointBackgroundColor: '#53785a'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#20251f',
+              padding: 10,
+              displayColors: false,
+              callbacks: { label: (context) => money.format(context.raw) }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: '#a0a69c', maxTicksLimit: 7, font: { size: 10 } }
+            },
+            y: {
+              beginAtZero: true,
+              grid: { color: '#f0f2ed' },
+              border: { display: false },
+              ticks: {
+                color: '#a0a69c',
+                maxTicksLimit: 4,
+                font: { size: 10 },
+                callback: (value) => '$' + value
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function render() {
+      const data = getFiltered();
+      renderList(data);
+      renderStats(data);
+      renderDonut(data);
+      renderTrend(data);
+      $('exportBtn').disabled = expenses.length === 0;
+    }
+
+    function setError(input, errorEl, message) {
+      if (message) {
+        input.setAttribute('aria-invalid', 'true');
+        errorEl.textContent = message;
+        errorEl.hidden = false;
+      } else {
+        input.removeAttribute('aria-invalid');
+        errorEl.textContent = '';
+        errorEl.hidden = true;
+      }
+    }
+
+    function clearErrors() {
+      setError($('description'), $('errorDescription'), '');
+      setError($('amount'), $('errorAmount'), '');
+      setError($('category'), $('errorCategory'), '');
+      setError($('date'), $('errorDate'), '');
+    }
+
+    function validate() {
+      let valid = true;
+
+      if (!$('description').value.trim()) {
+        setError($('description'), $('errorDescription'), 'Add a short description.');
+        valid = false;
+      } else {
+        setError($('description'), $('errorDescription'), '');
+      }
+
+      if (!$('amount').value || parseAmount($('amount').value) <= 0) {
+        setError($('amount'), $('errorAmount'), 'Enter an amount above zero.');
+        valid = false;
+      } else {
+        setError($('amount'), $('errorAmount'), '');
+      }
+
+      if (!$('category').value) {
+        setError($('category'), $('errorCategory'), 'Choose a category.');
+        valid = false;
+      } else {
+        setError($('category'), $('errorCategory'), '');
+      }
+
+      if (!$('date').value) {
+        setError($('date'), $('errorDate'), 'Choose a date.');
+        valid = false;
+      } else {
+        setError($('date'), $('errorDate'), '');
+      }
+
+      return valid;
+    }
+
+    function openModal(expense) {
+      $('expenseForm').reset();
+      clearErrors();
+
+      $('expenseId').value = expense ? expense.id : '';
+      $('modalTitle').textContent = expense ? 'Edit expense' : 'Add an expense';
+      $('saveBtn').textContent = expense ? 'Save changes' : 'Save expense';
+      $('description').value = expense ? expense.description : '';
+      $('amount').value = expense ? expense.amount : '';
+      $('category').value = expense ? expense.category : '';
+      $('date').value = expense ? expense.date : iso(new Date());
+
+      $('expenseModal').showModal();
+      window.setTimeout(() => {
+        $('description').focus();
+        $('description').select();
+      }, 50);
+    }
+
+    function closeModal() {
+      $('expenseModal').close();
+    }
+
+    function handleSubmit(event) {
+      event.preventDefault();
+      if (!validate()) {
+        const invalid = $('expenseForm').querySelector('[aria-invalid="true"]');
+        if (invalid) invalid.focus();
+        return;
+      }
+
+      const editingId = $('expenseId').value;
+      const previous = editingId ? expenses.find((item) => item.id === editingId) : null;
+
+      const entry = {
+        id: editingId || newId(),
+        description: $('description').value.trim().slice(0, 80),
+        amount: parseAmount($('amount').value),
+        category: $('category').value,
+        date: $('date').value,
+        createdAt: previous ? previous.createdAt : Date.now()
+      };
+
+      if (editingId) {
+        expenses = expenses.map((item) => (item.id === editingId ? entry : item));
+      } else {
+        expenses = expenses.concat(entry);
+      }
+
+      persist();
+      render();
+      closeModal();
+      announce(editingId ? 'Expense updated.' : 'Expense added.');
+      showToast(editingId ? 'Changes saved' : 'Expense added', false, null);
+    }
+
+    function openConfirm(options) {
+      confirmReturnFocus = document.activeElement;
+      confirmAction = options.onConfirm;
+      $('confirmTitle').textContent = options.title;
+      $('confirmText').textContent = options.text;
+      $('confirmDelete').textContent = options.confirmLabel || 'Delete';
+
+      const transfer = $('confirmTransfer');
+      if (Array.isArray(options.transfer) && options.transfer.length) {
+        $('transferTarget').innerHTML = options.transfer
+          .map((name) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`)
+          .join('');
+        $('transferTarget').value = options.transferDefault && options.transfer.includes(options.transferDefault)
+          ? options.transferDefault
+          : options.transfer[0];
+        transfer.hidden = false;
+      } else {
+        $('transferTarget').innerHTML = '';
+        transfer.hidden = true;
+      }
+
+      $('confirmModal').showModal();
+      window.setTimeout(() => $('confirmDelete').focus(), 50);
+    }
+
+    function requestDelete(id) {
+      const expense = expenses.find((item) => item.id === id);
+      if (!expense) return;
+
+      openConfirm({
+        title: 'Delete this expense?',
+        text: `"${expense.description}" (${money.format(expense.amount)}) will be removed from your ledger.`,
+        confirmLabel: 'Delete',
+        onConfirm: () => deleteExpense(id)
+      });
+    }
+
+    function requestDeleteCategory(name) {
+      if (name === OTHER) return;
+      const affected = countInCategory(name);
+
+      if (affected === 0) {
+        openConfirm({
+          title: 'Delete this category?',
+          text: `"${name}" will be removed from your categories.`,
+          confirmLabel: 'Delete',
+          onConfirm: () => deleteCategory(name, null)
+        });
+        return;
+      }
+
+      const choices = categoryNames().filter((option) => option !== name);
+      openConfirm({
+        title: 'Delete this category?',
+        text: `${name} is used by ${affected} ${affected === 1 ? 'expense' : 'expenses'}. Choose where they move.`,
+        confirmLabel: 'Delete and move',
+        transfer: choices,
+        transferDefault: OTHER,
+        onConfirm: (target) => deleteCategory(name, target)
+      });
+    }
+
+    function closeConfirm() {
+      $('confirmModal').close();
+    }
+
+    function deleteCategory(name, target) {
+      if (name === OTHER) return;
+
+      const destination = target || OTHER;
+      const affected = countInCategory(name);
+      expenses = expenses.map((expense) =>
+        expense.category === name ? { ...expense, category: destination } : expense
+      );
+      categories = categories.filter((category) => category.name !== name);
+
+      persistCategories();
+      persist();
+
+      if ($('categoryFilter').value === name) $('categoryFilter').value = '';
+
+      renderCategoryOptions();
+      renderCategoryList();
+      render();
+
+      const message = affected
+        ? `Deleted "${name}" · moved ${affected} to ${destination}`
+        : `Deleted "${name}"`;
+      announce(message);
+      showToast(message, false, null);
+      setCategoryNote(message);
+    }
+
+    function deleteExpense(id) {
+      const index = expenses.findIndex((item) => item.id === id);
+      if (index === -1) return;
+
+      const removed = expenses[index];
+      expenses = expenses.filter((item) => item.id !== id);
+      persist();
+      render();
+      announce(`Expense "${removed.description}" deleted. Use Undo to restore it.`);
+
+      showToast(`Deleted "${removed.description}"`, true, () => {
+        const next = expenses.slice();
+        next.splice(Math.min(index, next.length), 0, removed);
+        expenses = next;
+        persist();
+        render();
+        announce('Expense restored.');
+      });
+    }
+
+    function showToast(message, canUndo, action) {
+      window.clearTimeout(toastTimer);
+      undoAction = canUndo ? action : null;
+      $('toastText').textContent = message;
+      $('toastUndo').classList.toggle('hidden', !canUndo);
+      $('toast').classList.add('show');
+      toastTimer = window.setTimeout(hideToast, 6000);
+    }
+
+    function hideToast() {
+      window.clearTimeout(toastTimer);
+      $('toast').classList.remove('show');
+      undoAction = null;
+    }
+
+    function exportCsv() {
+      const rows = getFiltered().map((expense) => [expense.date, expense.category, expense.description, expense.amount.toFixed(2)]);
+      const csv = [['Date', 'Category', 'Description', 'Amount'], ...rows]
+        .map((row) => row.map((value) => '"' + String(value).replace(/"/g, '""') + '"').join(','))
+        .join('\r\n');
+
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'penny-expenses.csv';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      announce(`Exported ${rows.length} ${rows.length === 1 ? 'expense' : 'expenses'} to CSV.`);
+    }
+
+    function renderCategoryOptions() {
+      const options = categoryNames();
+      const activeFilter = $('categoryFilter').value;
+
+      $('categoryFilter').innerHTML = '<option value="">All categories</option>' +
+        options.map((name) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
+
+      $('category').innerHTML = '<option value="" disabled selected>Choose one</option>' +
+        options.map((name) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
+
+      if (activeFilter && options.includes(activeFilter)) $('categoryFilter').value = activeFilter;
+    }
+
+    function renderCategoryList() {
+      $('categoryList').innerHTML = categories.map((category) => {
+        const count = countInCategory(category.name);
+        const isDefault = category.name === OTHER;
+        const countLabel = `${count} ${count === 1 ? 'expense' : 'expenses'}`;
+
+        if (category.name === editingCategory) {
+          return `
+            <li class="rounded-xl px-2 py-2 bg-[#fafbf8]" data-edit-row="${escapeHtml(category.name)}">
+              <div class="flex items-center gap-2">
+                <span class="cat-icon" style="background:${category.color}1f;color:${category.color}">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${category.icon}</svg>
+                </span>
+                <input class="field flex-1" type="text" maxlength="24" value="${escapeHtml(category.name)}" aria-label="Rename ${escapeHtml(category.name)}" aria-describedby="renameError" data-rename-input>
+                <button type="button" class="btn btn-primary" data-rename-save>Save</button>
+                <button type="button" class="btn btn-quiet" data-rename-cancel>Cancel</button>
+              </div>
+              <p class="field-error ml-11" id="renameError" role="alert" hidden></p>
+            </li>`;
+        }
+
+        return `
+          <li class="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-[#fafbf8]">
+            <span class="cat-icon" style="background:${category.color}1f;color:${category.color}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${category.icon}</svg>
+            </span>
+            <div class="min-w-0 flex-1">
+              <div class="text-sm font-semibold text-[#2c332b] truncate">${escapeHtml(category.name)}</div>
+              <div class="text-[11px] text-[#9aa196] tabular">${countLabel}</div>
+            </div>
+            ${isDefault
+              ? '<span class="pill">Default</span>'
+              : `<div class="flex gap-0.5">
+                   <button type="button" class="row-btn" data-edit-category="${escapeHtml(category.name)}" aria-label="Rename ${escapeHtml(category.name)} category">
+                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3Z"/><path d="M14.5 5.5 18.5 9.5"/></svg>
+                   </button>
+                   <button type="button" class="row-btn danger" data-delete-category="${escapeHtml(category.name)}" aria-label="Delete ${escapeHtml(category.name)} category">
+                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg>
+                   </button>
+                 </div>`}
+          </li>`;
+      }).join('');
+    }
+
+    function setRenameError(message) {
+      const input = $('categoryList').querySelector('[data-rename-input]');
+      const error = $('renameError');
+      if (!input || !error) return;
+      if (message) {
+        input.setAttribute('aria-invalid', 'true');
+        error.textContent = message;
+        error.hidden = false;
+      } else {
+        input.removeAttribute('aria-invalid');
+        error.textContent = '';
+        error.hidden = true;
+      }
+    }
+
+    function beginRenameCategory(name) {
+      editingCategory = name;
+      setCategoryError('');
+      renderCategoryList();
+      const input = $('categoryList').querySelector('[data-rename-input]');
+      if (input) {
+        input.focus();
+        input.select();
+      }
+    }
+
+    function cancelRenameCategory() {
+      editingCategory = null;
+      renderCategoryList();
+      $('newCategoryName').focus();
+    }
+
+    function renameCategory(oldName, rawName) {
+      const name = String(rawName || '').trim().slice(0, 24);
+
+      if (!name) {
+        setRenameError('Enter a name.');
+        return;
+      }
+      if (name === oldName) {
+        editingCategory = null;
+        renderCategoryList();
+        return;
+      }
+      if (categories.some((category) => category.name.toLowerCase() === name.toLowerCase())) {
+        setRenameError('That category already exists.');
+        return;
+      }
+
+      const filterActive = $('categoryFilter').value === oldName;
+
+      categories = categories.map((category) =>
+        category.name === oldName ? { ...category, name } : category
+      );
+      expenses = expenses.map((expense) =>
+        expense.category === oldName ? { ...expense, category: name } : expense
+      );
+
+      persistCategories();
+      persist();
+      editingCategory = null;
+      renderCategoryOptions();
+      if (filterActive) $('categoryFilter').value = name;
+      renderCategoryList();
+      render();
+
+      const editButton = Array.from($('categoryList').querySelectorAll('[data-edit-category]'))
+        .find((button) => button.dataset.editCategory === name);
+      if (editButton) editButton.focus({ preventScroll: true });
+
+      announce(`Category renamed to "${name}".`);
+      showToast(`Renamed "${oldName}" to "${name}"`, false, null);
+      setCategoryNote(`Renamed "${oldName}" to "${name}".`);
+    }
+
+    function setCategoryNote(message) {
+      const note = $('categoryNote');
+      note.textContent = message || '';
+      note.classList.toggle('hidden', !message);
+    }
+
+    function setCategoryError(message) {
+      const error = $('errorCategoryName');
+      if (message) {
+        $('newCategoryName').setAttribute('aria-invalid', 'true');
+        error.textContent = message;
+        error.hidden = false;
+      } else {
+        $('newCategoryName').removeAttribute('aria-invalid');
+        error.textContent = '';
+        error.hidden = true;
+      }
+    }
+
+    function addCategory(rawName) {
+      const name = String(rawName || '').trim().slice(0, 24);
+
+      if (!name) {
+        setCategoryError('Enter a name.');
+        return;
+      }
+      if (categories.some((category) => category.name.toLowerCase() === name.toLowerCase())) {
+        setCategoryError('That category already exists.');
+        return;
+      }
+
+      const usedColors = new Set(categories.map((category) => category.color));
+      const color = CATEGORY_COLORS.find((value) => !usedColors.has(value)) ||
+        CATEGORY_COLORS[categories.length % CATEGORY_COLORS.length];
+      const icon = CATEGORY_ICONS[categories.length % CATEGORY_ICONS.length];
+
+      categories.push({ name, color, icon });
+      persistCategories();
+      renderCategoryOptions();
+      renderCategoryList();
+      setCategoryError('');
+      $('addCategoryForm').reset();
+      $('newCategoryName').focus();
+
+      announce(`Category "${name}" added.`);
+      showToast(`Category "${name}" added`, false, null);
+      setCategoryNote(`Added "${name}".`);
+    }
+
+    function resetFilters() {
+      $('categoryFilter').value = '';
+      $('fromDate').value = '';
+      $('toDate').value = '';
+      $('minAmount').value = '';
+      $('maxAmount').value = '';
+      $('searchInput').value = '';
+      render();
+    }
+
+    function attachEvents() {
+      $('addBtn').addEventListener('click', () => openModal(null));
+      $('closeModal').addEventListener('click', closeModal);
+      $('cancelModal').addEventListener('click', closeModal);
+      $('expenseForm').addEventListener('submit', handleSubmit);
+      $('exportBtn').addEventListener('click', exportCsv);
+      $('toastUndo').addEventListener('click', () => {
+        const action = undoAction;
+        hideToast();
+        if (action) action();
+      });
+
+      $('emptyAction').addEventListener('click', (event) => {
+        if (event.currentTarget.dataset.action === 'add') openModal(null);
+        else resetFilters();
+      });
+
+      $('expenseForm').addEventListener('input', (event) => {
+        if (event.target.getAttribute('aria-invalid') === 'true') clearErrors();
+      });
+
+      ['categoryFilter', 'fromDate', 'toDate', 'minAmount', 'maxAmount', 'searchInput'].forEach((id) => {
+        $(id).addEventListener('input', render);
+        $(id).addEventListener('change', render);
+      });
+
+      $('chartRange').addEventListener('change', () => renderTrend(getFiltered()));
+      $('clearFilters').addEventListener('click', resetFilters);
+
+      $('expenseList').addEventListener('click', (event) => {
+        const editButton = event.target.closest('[data-edit]');
+        if (editButton) {
+          const expense = expenses.find((item) => item.id === editButton.dataset.edit);
+          if (expense) openModal(expense);
+          return;
+        }
+        const deleteButton = event.target.closest('[data-delete]');
+        if (deleteButton) requestDelete(deleteButton.dataset.delete);
+      });
+
+      $('confirmCancel').addEventListener('click', closeConfirm);
+      $('confirmDelete').addEventListener('click', () => {
+        const action = confirmAction;
+        confirmAction = null;
+        const target = $('confirmTransfer').hidden ? null : $('transferTarget').value;
+        if (typeof action === 'function') action(target);
+        closeConfirm();
+      });
+
+      $('confirmModal').addEventListener('click', (event) => {
+        if (event.target === $('confirmModal')) closeConfirm();
+      });
+
+      $('confirmModal').addEventListener('close', () => {
+        confirmAction = null;
+        $('confirmTransfer').hidden = true;
+        $('transferTarget').innerHTML = '';
+        const target = confirmReturnFocus;
+        confirmReturnFocus = null;
+
+        if (target && target.isConnected && typeof target.focus === 'function') {
+          target.focus({ preventScroll: true });
+          return;
+        }
+
+        if ($('categoryModal').open) {
+          $('newCategoryName').focus();
+        } else if ($('expenseModal').open) {
+          $('description').focus();
+        } else {
+          $('addBtn').focus({ preventScroll: true });
+        }
+      });
+
+      const openCategories = () => {
+        categoryReturnFocus = document.activeElement;
+        editingCategory = null;
+        renderCategoryList();
+        setCategoryError('');
+        setCategoryNote('');
+        $('addCategoryForm').reset();
+        $('categoryModal').showModal();
+        window.setTimeout(() => $('newCategoryName').focus(), 50);
+      };
+
+      $('manageCategories').addEventListener('click', openCategories);
+      $('manageCategoriesMobile').addEventListener('click', openCategories);
+      $('closeCategoryModal').addEventListener('click', () => $('categoryModal').close());
+
+      const closeCategories = () => $('categoryModal').close();
+      $('categoryModal').addEventListener('click', (event) => {
+        if (event.target === $('categoryModal')) closeCategories();
+      });
+
+      $('categoryModal').addEventListener('close', () => {
+        editingCategory = null;
+        if (categoryReturnFocus && categoryReturnFocus.isConnected && typeof categoryReturnFocus.focus === 'function') {
+          categoryReturnFocus.focus({ preventScroll: true });
+        }
+        categoryReturnFocus = null;
+      });
+
+      $('addCategoryForm').addEventListener('submit', (event) => {
+        event.preventDefault();
+        addCategory($('newCategoryName').value);
+      });
+
+      $('newCategoryName').addEventListener('input', () => {
+        if ($('newCategoryName').getAttribute('aria-invalid') === 'true') setCategoryError('');
+      });
+
+      $('categoryList').addEventListener('click', (event) => {
+        const saveButton = event.target.closest('[data-rename-save]');
+        if (saveButton) {
+          const input = $('categoryList').querySelector('[data-rename-input]');
+          renameCategory(editingCategory, input ? input.value : '');
+          return;
+        }
+
+        const cancelButton = event.target.closest('[data-rename-cancel]');
+        if (cancelButton) {
+          cancelRenameCategory();
+          return;
+        }
+
+        const editButton = event.target.closest('[data-edit-category]');
+        if (editButton) {
+          beginRenameCategory(editButton.dataset.editCategory);
+          return;
+        }
+
+        const deleteButton = event.target.closest('[data-delete-category]');
+        if (deleteButton) requestDeleteCategory(deleteButton.dataset.deleteCategory);
+      });
+
+      $('categoryList').addEventListener('keydown', (event) => {
+        const input = event.target.closest('[data-rename-input]');
+        if (!input) return;
+
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          renameCategory(editingCategory, input.value);
+        } else if (event.key === 'Escape') {
+          event.preventDefault();
+          event.stopPropagation();
+          cancelRenameCategory();
+        }
+      });
+
+      $('categoryList').addEventListener('input', (event) => {
+        if (event.target.matches('[data-rename-input]')) setRenameError('');
+      });
+
+      $('expenseModal').addEventListener('click', (event) => {
+        if (event.target === $('expenseModal')) closeModal();
+      });
+
+      document.addEventListener('keydown', (event) => {
+        if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.key.toLowerCase() !== 'z') return;
+        const active = document.activeElement;
+        const typing = active && ['INPUT', 'SELECT', 'TEXTAREA'].includes(active.tagName);
+        if (!undoAction || typing || $('expenseModal').open || $('confirmModal').open || $('categoryModal').open) return;
+        event.preventDefault();
+        const action = undoAction;
+        hideToast();
+        action();
+      });
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
+
+        const active = document.activeElement;
+        const typing = active && (['INPUT', 'SELECT', 'TEXTAREA'].includes(active.tagName) || active.isContentEditable);
+        if (typing) return;
+        if ($('expenseModal').open || $('confirmModal').open || $('categoryModal').open) return;
+
+        event.preventDefault();
+        openModal(null);
+      });
+    }
+
+    function init() {
+      document.querySelectorAll('[data-today]').forEach((node) => {
+        node.textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+      });
+
+      categories = loadCategories();
+      renderCategoryOptions();
+      expenses = load();
+      attachEvents();
+      render();
+    }
+
+    init();
+  </script>
+</body>
+</html>
